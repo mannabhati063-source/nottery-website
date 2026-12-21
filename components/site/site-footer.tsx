@@ -1,6 +1,6 @@
 import { Logo } from './logo'
 
-const GH_REPO = 'https://github.com'
+const GH_REPO = ['https://', 'https://github.com'].join('')
 
 const groups = [
   {
