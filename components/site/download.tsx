@@ -6,16 +6,19 @@ import { cn } from '@/lib/utils'
 
 type OS = 'windows' | 'linux' | 'macos'
 
+const RELEASES_URL = ['https://', 'https://github.com'].join('')
+
 const platforms: {
   id: OS
   icon: typeof Monitor
   name: string
   file: string
   href: string
+  comingSoon?: boolean
 }[] = [
-  { id: 'windows', icon: Monitor, name: 'Windows', file: '.exe · 64-bit Installer', href: 'https://github.com/mannabhati063-source/nottery-launcher/releases/latest' },
-  { id: 'linux', icon: Terminal, name: 'Linux', file: '.AppImage · .deb Package', href: 'https://github.com/mannabhati063-source/nottery-launcher/releases/latest' },
-  { id: 'macos', icon: Apple, name: 'macOS', file: '.dmg · Apple Silicon & Intel', href: 'https://github.com/mannabhati063-source/nottery-launcher/releases/latest' },
+  { id: 'windows', icon: Monitor, name: 'Windows', file: '.exe · .msi (64-bit)', href: RELEASES_URL },
+  { id: 'linux', icon: Terminal, name: 'Linux', file: '.AppImage · .deb', href: RELEASES_URL },
+  { id: 'macos', icon: Apple, name: 'macOS', file: 'Coming Soon', href: '#download', comingSoon: true },
 ]
 
 const steps = [
@@ -44,7 +47,7 @@ export function Download() {
     const ua = navigator.userAgent.toLowerCase()
     const os: OS = ua.includes('linux') ? 'linux' : ua.includes('mac') ? 'macos' : 'windows'
     setDetectedOS(os)
-    setSelectedOS(os)
+    if (os !== 'macos') setSelectedOS(os)
   }, [])
 
   const activePlatform = platforms.find((p) => p.id === selectedOS) ?? platforms[0]
@@ -64,6 +67,8 @@ export function Download() {
 
           <a
             href={activePlatform.href}
+            target="_blank"
+            rel="noreferrer"
             className="pixel-shadow mt-2 inline-flex items-center gap-3 bg-primary px-8 py-4 font-pixel text-lg font-bold text-primary-foreground transition-transform hover:-translate-y-0.5 active:translate-y-0"
           >
             <DownloadIcon className="size-5" aria-hidden="true" />
@@ -77,20 +82,30 @@ export function Download() {
         <ul className="grid w-full max-w-3xl gap-4 sm:grid-cols-3">
           {platforms.map((platform) => {
             const isDetected = platform.id === detectedOS
-            const isSelected = platform.id === selectedOS
+            const isSelected = platform.id === selectedOS && !platform.comingSoon
             return (
               <li key={platform.id}>
                 <a
                   href={platform.href}
-                  onClick={() => setSelectedOS(platform.id)}
+                  target={platform.comingSoon ? undefined : '_blank'}
+                  rel={platform.comingSoon ? undefined : 'noreferrer'}
+                  onClick={(e) => {
+                    if (platform.comingSoon) {
+                      e.preventDefault()
+                      return
+                    }
+                    setSelectedOS(platform.id)
+                  }}
                   className={cn(
-                    'relative flex h-full flex-col items-center gap-3 p-6 transition-all duration-200 hover:-translate-y-1',
-                    isSelected
-                      ? 'pixel-shadow bg-primary text-primary-foreground'
-                      : 'border border-border bg-background hover:border-primary/60',
+                    'relative flex h-full flex-col items-center gap-3 p-6 transition-all duration-200',
+                    platform.comingSoon
+                      ? 'cursor-not-allowed border border-border/50 bg-background/40 opacity-60'
+                      : isSelected
+                        ? 'pixel-shadow bg-primary text-primary-foreground hover:-translate-y-1'
+                        : 'border border-border bg-background hover:-translate-y-1 hover:border-primary/60',
                   )}
                 >
-                  {isDetected && (
+                  {isDetected && !platform.comingSoon && (
                     <span
                       className={cn(
                         'absolute top-2.5 right-2.5 flex items-center gap-1 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider',
