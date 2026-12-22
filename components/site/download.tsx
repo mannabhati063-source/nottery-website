@@ -51,7 +51,7 @@ export function Download() {
   ]
 
   const activePlatform = platforms.find((p) => p.id === selectedOS) ?? platforms[0]
-  const linuxCmd = 'mkdir -p ~/.local/bin && cp ~/Downloads/Nottery*.AppImage ~/.local/bin/nottery-launcher && chmod +x ~/.local/bin/nottery-launcher && ~/.local/bin/nottery-launcher'
+  const linuxCmd = 'mkdir -p ~/.local/bin && cp ~/Downloads/[Nn]ottery*.AppImage ~/.local/bin/nottery-launcher && chmod +x ~/.local/bin/nottery-launcher && ~/.local/bin/nottery-launcher'
 
   function handlePrimaryDownload() {
     if (activePlatform.id === 'linux') {
