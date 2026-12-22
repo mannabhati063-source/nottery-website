@@ -13,11 +13,11 @@ export const metadata: Metadata = {
     'Nottery Client is a free Minecraft PvP client with boosted FPS, bundled Sodium & Lithium, glass ClickGUI, and one-click launching for Fabric 1.21.1 through 1.21.11.',
   icons: {
     icon: [
-      { url: '/icon-light-32x32.png', media: '(prefers-color-scheme: light)' },
-      { url: '/icon-dark-32x32.png', media: '(prefers-color-scheme: dark)' },
-      { url: '/icon.svg', type: 'image/svg+xml' },
+      { url: '/icon.png?v=2', media: '(prefers-color-scheme: light)' },
+      { url: '/icon.png?v=2', media: '(prefers-color-scheme: dark)' },
+      
     ],
-    apple: '/apple-icon.png',
+    apple: '/icon.png?v=2',
   },
 }
 
