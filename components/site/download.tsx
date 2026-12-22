@@ -1,12 +1,14 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Apple, CheckCircle2, Download as DownloadIcon, Monitor, Terminal } from 'lucide-react'
+import { Apple, Check, CheckCircle2, Copy, Download as DownloadIcon, Monitor, Terminal, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 type OS = 'windows' | 'linux' | 'macos'
 
-const RELEASES_URL = ['https://', 'https://github.com'].join('')
+const EXE_URL = "https://github.com/mannabhati063-source/nottery-launcher/releases/latest"
+const APPIMAGE_URL = "https://github.com/mannabhati063-source/nottery-launcher/releases/latest"
+const DEB_URL = "https://github.com/mannabhati063-source/nottery-launcher/releases/latest"
 
 const platforms: {
   id: OS
@@ -16,8 +18,8 @@ const platforms: {
   href: string
   comingSoon?: boolean
 }[] = [
-  { id: 'windows', icon: Monitor, name: 'Windows', file: '.exe · .msi (64-bit)', href: RELEASES_URL },
-  { id: 'linux', icon: Terminal, name: 'Linux', file: '.AppImage · .deb', href: RELEASES_URL },
+  { id: 'windows', icon: Monitor, name: 'Windows', file: '.exe · .msi (64-bit)', href: EXE_URL },
+  { id: 'linux', icon: Terminal, name: 'Linux', file: '.AppImage · .deb', href: APPIMAGE_URL },
   { id: 'macos', icon: Apple, name: 'macOS', file: 'Coming Soon', href: '#download', comingSoon: true },
 ]
 
@@ -25,23 +27,25 @@ const steps = [
   {
     num: '01',
     title: 'Download Launcher',
-    desc: 'Grab the lightweight Nottery Launcher for your OS. No manual Java or Fabric setup required.',
+    desc: 'Grab the lightweight Nottery Launcher for Windows or Linux. No manual Java setup required.',
   },
   {
     num: '02',
     title: 'Sign in with Microsoft',
-    desc: 'Authenticate securely using your official Minecraft: Java Edition account.',
+    desc: 'Authenticate securely using your official Minecraft: Java Edition account and manage saved skins.',
   },
   {
     num: '03',
-    title: 'Pick Version & Launch',
-    desc: 'Select 1.21.1, 1.21.4, or 1.21.11—Sodium, Lithium, and ViaFabricPlus load automatically.',
+    title: 'Any Version & Loader',
+    desc: 'Play 1.8.9 to 1.21.11 across Fabric, Quilt, Forge, NeoForge, or Vanilla with built-in Modrinth search.',
   },
 ]
 
 export function Download() {
   const [detectedOS, setDetectedOS] = useState<OS | null>(null)
   const [selectedOS, setSelectedOS] = useState<OS>('windows')
+  const [showLinuxModal, setShowLinuxModal] = useState(false)
+  const [copied, setCopied] = useState(false)
 
   useEffect(() => {
     const ua = navigator.userAgent.toLowerCase()
@@ -51,6 +55,19 @@ export function Download() {
   }, [])
 
   const activePlatform = platforms.find((p) => p.id === selectedOS) ?? platforms[0]
+  const linuxCmd = 'chmod +x Nottery*.AppImage && ./Nottery*.AppImage'
+
+  function handleDownloadClick(os: OS) {
+    if (os === 'linux') {
+      setShowLinuxModal(true)
+    }
+  }
+
+  function copyCommand() {
+    navigator.clipboard.writeText(linuxCmd)
+    setCopied(true)
+    setTimeout(() => setCopied(false), 2000)
+  }
 
   return (
     <section id="download" className="scroll-mt-16 border-b border-border bg-card">
@@ -61,14 +78,13 @@ export function Download() {
             Ready to <span className="text-primary">drop in?</span>
           </h2>
           <p className="leading-relaxed text-muted-foreground text-pretty">
-            Sign in with your Microsoft account, pick a version, and press play. Setup takes under a
-            minute.
+            Sign in with your Microsoft account, pick any version from 1.8.9 to 1.21.11, and press
+            play. Setup takes under a minute.
           </p>
 
           <a
             href={activePlatform.href}
-            target="_blank"
-            rel="noreferrer"
+            onClick={() => handleDownloadClick(activePlatform.id)}
             className="pixel-shadow mt-2 inline-flex items-center gap-3 bg-primary px-8 py-4 font-pixel text-lg font-bold text-primary-foreground transition-transform hover:-translate-y-0.5 active:translate-y-0"
           >
             <DownloadIcon className="size-5" aria-hidden="true" />
@@ -87,14 +103,13 @@ export function Download() {
               <li key={platform.id}>
                 <a
                   href={platform.href}
-                  target={platform.comingSoon ? undefined : '_blank'}
-                  rel={platform.comingSoon ? undefined : 'noreferrer'}
                   onClick={(e) => {
                     if (platform.comingSoon) {
                       e.preventDefault()
                       return
                     }
                     setSelectedOS(platform.id)
+                    handleDownloadClick(platform.id)
                   }}
                   className={cn(
                     'relative flex h-full flex-col items-center gap-3 p-6 transition-all duration-200',
@@ -149,6 +164,48 @@ export function Download() {
           Requires Minecraft: Java Edition. Not affiliated with Mojang or Microsoft.
         </p>
       </div>
-    </section>
-  )
+
+      {/* Linux Quick-Install Tutorial Modal */}
+      {showLinuxModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+          onClick={() => setShowLinuxModal(false)}
+        >
+          <div
+            className="pixel-shadow relative w-full max-w-lg border border-border bg-card p-6 text-left"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              onClick={() => setShowLinuxModal(false)}
+              aria-label="Close tutorial"
+              className="absolute top-4 right-4 p-1.5 text-muted-foreground transition-colors hover:text-foreground"
+            >
+              <X className="size-5" />
+            </button>
+
+            <div className="flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-primary">
+              <Terminal className="size-4" /> Linux Quick Start
+            </div>
+            <h3 className="mt-1 font-pixel text-2xl font-bold text-foreground">
+              Your .AppImage download started!
+            </h3>
+            <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+              Open your terminal in your <span className="font-mono text-foreground">~/Downloads</span> folder and run this command to make it executable and launch:
+            </p>
+
+            <div className="mt-4 flex items-center justify-between gap-2 border border-border bg-background p-3 font-mono text-xs text-foreground">
+              <code className="overflow-x-auto select-all">{linuxCmd}</code>
+              <button
+                onClick={copyCommand}
+                className="shrink-0 inline-flex items-center gap-1.5 bg-primary px-3 py-1.5 font-sans text-xs font-bold text-primary-foreground transition hover:brightness-110"
+              >
+{copied ?  : }
+{copied ? 'Copied' : 'Copy'}
+
+You can also install the native 
+ 
+directly.
+If AppImage asks for libfuse.so.2, install fuse2 (Arch) or libfuse2 (Ubuntu).
+)}
+)
 }
