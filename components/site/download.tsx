@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Apple, Check, CheckCircle2, Copy, Download as DownloadIcon, Monitor, Terminal, X } from 'lucide-react'
+import { Apple, Check, CheckCircle2, Copy, Download as DownloadIcon, FileCode2, Monitor, Terminal, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 type OS = 'windows' | 'linux' | 'macos'
@@ -138,6 +138,41 @@ export function Download() {
             )
           })}
         </ul>
+
+        {/* Standalone Mod JARs */}
+        <div className="w-full max-w-3xl border border-border bg-background/70 p-5 text-left">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="font-mono text-[11px] uppercase tracking-widest text-primary">Already use Prism or Modrinth?</p>
+              <h3 className="font-pixel text-lg font-bold text-foreground">Standalone Mod JARs</h3>
+            </div>
+            <span className="font-mono text-[11px] text-muted-foreground">Drop directly into your mods/ folder</span>
+          </div>
+
+          <div className="mt-4 grid gap-2.5 sm:grid-cols-4">
+            {[
+              { ver: '1.21.11', loader: 'Fabric' },
+              { ver: '1.21.4', loader: 'Fabric' },
+              { ver: '1.21.1', loader: 'Fabric' },
+              { ver: '1.8.9', loader: 'Forge' },
+            ].map((item) => (
+              <a
+                key={item.ver}
+                href={`/api/download?jar=${item.ver}`}
+                className="group flex items-center justify-between border border-border bg-card px-3.5 py-2.5 transition-all hover:-translate-y-0.5 hover:border-primary"
+              >
+                <div className="flex items-center gap-2">
+                  <FileCode2 className="size-4 text-primary" />
+                  <div>
+                    <div className="font-mono text-xs font-bold text-foreground">{item.ver}</div>
+                    <div className="text-[10px] text-muted-foreground">{item.loader} .jar</div>
+                  </div>
+                </div>
+                <DownloadIcon className="size-3.5 text-muted-foreground transition-colors group-hover:text-primary" />
+              </a>
+            ))}
+          </div>
+        </div>
 
         <div className="grid w-full max-w-4xl gap-4 border-t border-border pt-10 text-left sm:grid-cols-3">
           {steps.map((step) => (
