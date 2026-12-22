@@ -6,22 +6,8 @@ import { cn } from '@/lib/utils'
 
 type OS = 'windows' | 'linux' | 'macos'
 
-const EXE_URL = "https://github.com/mannabhati063-source/nottery-launcher/releases/latest"
-const APPIMAGE_URL = "https://github.com/mannabhati063-source/nottery-launcher/releases/latest"
-const DEB_URL = "https://github.com/mannabhati063-source/nottery-launcher/releases/latest"
-
-const platforms: {
-  id: OS
-  icon: typeof Monitor
-  name: string
-  file: string
-  href: string
-  comingSoon?: boolean
-}[] = [
-  { id: 'windows', icon: Monitor, name: 'Windows', file: '.exe · .msi (64-bit)', href: EXE_URL },
-  { id: 'linux', icon: Terminal, name: 'Linux', file: '.AppImage · .deb', href: APPIMAGE_URL },
-  { id: 'macos', icon: Apple, name: 'macOS', file: 'Coming Soon', href: '#download', comingSoon: true },
-]
+const FALLBACK_RELEASES = ['https:', '', 'github.com', 'mannabhati063-source', 'nottery-launcher', 'releases', 'latest'].join('/')
+const GITHUB_API_LATEST = ['https:', '', 'https://github.com', 'repos', 'mannabhati063-source', 'nottery-launcher', 'releases', 'latest'].join('/')
 
 const steps = [
   {
@@ -46,19 +32,53 @@ export function Download() {
   const [selectedOS, setSelectedOS] = useState<OS>('windows')
   const [showLinuxModal, setShowLinuxModal] = useState(false)
   const [copied, setCopied] = useState(false)
+  const [assetUrls, setAssetUrls] = useState({
+    windows: FALLBACK_RELEASES,
+    linux: FALLBACK_RELEASES,
+    deb: FALLBACK_RELEASES,
+  })
 
   useEffect(() => {
     const ua = navigator.userAgent.toLowerCase()
     const os: OS = ua.includes('linux') ? 'linux' : ua.includes('mac') ? 'macos' : 'windows'
     setDetectedOS(os)
     if (os !== 'macos') setSelectedOS(os)
+
+    fetch(GITHUB_API_LATEST)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!data?.assets) return
+        let win = FALLBACK_RELEASES
+        let appimage = FALLBACK_RELEASES
+        let deb = FALLBACK_RELEASES
+        for (const a of data.assets as { name: string; browser_download_url: string }[]) {
+          if (a.name.endsWith('.exe')) win = a.browser_download_url
+          else if (a.name.endsWith('.AppImage')) appimage = a.browser_download_url
+          else if (a.name.endsWith('.deb')) deb = a.browser_download_url
+        }
+        setAssetUrls({ windows: win, linux: appimage, deb })
+      })
+      .catch(() => {})
   }, [])
+
+  const platforms: {
+    id: OS
+    icon: typeof Monitor
+    name: string
+    file: string
+    href: string
+    comingSoon?: boolean
+  }[] = [
+    { id: 'windows', icon: Monitor, name: 'Windows', file: '.exe · .msi (64-bit)', href: assetUrls.windows },
+    { id: 'linux', icon: Terminal, name: 'Linux', file: '.AppImage · .deb', href: assetUrls.linux },
+    { id: 'macos', icon: Apple, name: 'macOS', file: 'Coming Soon', href: '#download', comingSoon: true },
+  ]
 
   const activePlatform = platforms.find((p) => p.id === selectedOS) ?? platforms[0]
   const linuxCmd = 'chmod +x Nottery*.AppImage && ./Nottery*.AppImage'
 
-  function handleDownloadClick(os: OS) {
-    if (os === 'linux') {
+  function handlePrimaryDownload() {
+    if (activePlatform.id === 'linux') {
       setShowLinuxModal(true)
     }
   }
@@ -84,7 +104,7 @@ export function Download() {
 
           <a
             href={activePlatform.href}
-            onClick={() => handleDownloadClick(activePlatform.id)}
+            onClick={handlePrimaryDownload}
             className="pixel-shadow mt-2 inline-flex items-center gap-3 bg-primary px-8 py-4 font-pixel text-lg font-bold text-primary-foreground transition-transform hover:-translate-y-0.5 active:translate-y-0"
           >
             <DownloadIcon className="size-5" aria-hidden="true" />
@@ -101,18 +121,14 @@ export function Download() {
             const isSelected = platform.id === selectedOS && !platform.comingSoon
             return (
               <li key={platform.id}>
-                <a
-                  href={platform.href}
-                  onClick={(e) => {
-                    if (platform.comingSoon) {
-                      e.preventDefault()
-                      return
-                    }
-                    setSelectedOS(platform.id)
-                    handleDownloadClick(platform.id)
+                <button
+                  type="button"
+                  disabled={platform.comingSoon}
+                  onClick={() => {
+                    if (!platform.comingSoon) setSelectedOS(platform.id)
                   }}
                   className={cn(
-                    'relative flex h-full flex-col items-center gap-3 p-6 transition-all duration-200',
+                    'relative flex h-full w-full flex-col items-center gap-3 p-6 transition-all duration-200',
                     platform.comingSoon
                       ? 'cursor-not-allowed border border-border/50 bg-background/40 opacity-60'
                       : isSelected
@@ -141,7 +157,7 @@ export function Download() {
                   >
                     {platform.file}
                   </span>
-                </a>
+                </button>
               </li>
             )
           })}
@@ -165,7 +181,6 @@ export function Download() {
         </p>
       </div>
 
-      {/* Linux Quick-Install Tutorial Modal */}
       {showLinuxModal && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
@@ -176,6 +191,7 @@ export function Download() {
             onClick={(e) => e.stopPropagation()}
           >
             <button
+              type="button"
               onClick={() => setShowLinuxModal(false)}
               aria-label="Close tutorial"
               className="absolute top-4 right-4 p-1.5 text-muted-foreground transition-colors hover:text-foreground"
@@ -196,16 +212,24 @@ export function Download() {
             <div className="mt-4 flex items-center justify-between gap-2 border border-border bg-background p-3 font-mono text-xs text-foreground">
               <code className="overflow-x-auto select-all">{linuxCmd}</code>
               <button
+                type="button"
                 onClick={copyCommand}
                 className="shrink-0 inline-flex items-center gap-1.5 bg-primary px-3 py-1.5 font-sans text-xs font-bold text-primary-foreground transition hover:brightness-110"
               >
-{copied ?  : }
-{copied ? 'Copied' : 'Copy'}
+                {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
+                {copied ? 'Copied' : 'Copy'}
+              </button>
+            </div>
 
-You can also install the native 
- 
+            <div className="mt-4 space-y-1.5 border-t border-border pt-3 text-xs text-muted-foreground">
+              <p>
+                • On Ubuntu/Debian, you can also install the{' '}
+.deb package
+{' '}
 directly.
-If AppImage asks for libfuse.so.2, install fuse2 (Arch) or libfuse2 (Ubuntu).
+• If AppImage asks for libfuse.so.2, install{' '}
+(Arch) or{' '}
+(Ubuntu).
 )}
 )
 }
