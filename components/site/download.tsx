@@ -6,9 +6,6 @@ import { cn } from '@/lib/utils'
 
 type OS = 'windows' | 'linux' | 'macos'
 
-const FALLBACK_RELEASES = ['https:', '', 'github.com', 'mannabhati063-source', 'nottery-launcher', 'releases', 'latest'].join('/')
-const GITHUB_API_LATEST = ['https:', '', 'https://github.com', 'repos', 'mannabhati063-source', 'nottery-launcher', 'releases', 'latest'].join('/')
-
 const steps = [
   {
     num: '01',
@@ -32,33 +29,12 @@ export function Download() {
   const [selectedOS, setSelectedOS] = useState<OS>('windows')
   const [showLinuxModal, setShowLinuxModal] = useState(false)
   const [copied, setCopied] = useState(false)
-  const [assetUrls, setAssetUrls] = useState({
-    windows: FALLBACK_RELEASES,
-    linux: FALLBACK_RELEASES,
-    deb: FALLBACK_RELEASES,
-  })
 
   useEffect(() => {
     const ua = navigator.userAgent.toLowerCase()
     const os: OS = ua.includes('linux') ? 'linux' : ua.includes('mac') ? 'macos' : 'windows'
     setDetectedOS(os)
     if (os !== 'macos') setSelectedOS(os)
-
-    fetch(GITHUB_API_LATEST)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
-        if (!data?.assets) return
-        let win = FALLBACK_RELEASES
-        let appimage = FALLBACK_RELEASES
-        let deb = FALLBACK_RELEASES
-        for (const a of data.assets as { name: string; browser_download_url: string }[]) {
-          if (a.name.endsWith('.exe')) win = a.browser_download_url
-          else if (a.name.endsWith('.AppImage')) appimage = a.browser_download_url
-          else if (a.name.endsWith('.deb')) deb = a.browser_download_url
-        }
-        setAssetUrls({ windows: win, linux: appimage, deb })
-      })
-      .catch(() => {})
   }, [])
 
   const platforms: {
@@ -69,8 +45,8 @@ export function Download() {
     href: string
     comingSoon?: boolean
   }[] = [
-    { id: 'windows', icon: Monitor, name: 'Windows', file: '.exe · .msi (64-bit)', href: assetUrls.windows },
-    { id: 'linux', icon: Terminal, name: 'Linux', file: '.AppImage · .deb', href: assetUrls.linux },
+    { id: 'windows', icon: Monitor, name: 'Windows', file: '.exe · .msi (64-bit)', href: '/api/download?os=windows' },
+    { id: 'linux', icon: Terminal, name: 'Linux', file: '.AppImage · .deb', href: '/api/download?os=linux' },
     { id: 'macos', icon: Apple, name: 'macOS', file: 'Coming Soon', href: '#download', comingSoon: true },
   ]
 
@@ -224,12 +200,20 @@ export function Download() {
             <div className="mt-4 space-y-1.5 border-t border-border pt-3 text-xs text-muted-foreground">
               <p>
                 • On Ubuntu/Debian, you can also install the{' '}
-.deb package
-{' '}
-directly.
-• If AppImage asks for libfuse.so.2, install{' '}
-(Arch) or{' '}
-(Ubuntu).
-)}
-)
+                <a href="/api/download?os=deb" className="font-bold text-primary underline">
+                  .deb package
+                </a>{' '}
+                directly.
+              </p>
+              <p>
+                • If AppImage asks for <span className="font-mono">libfuse.so.2</span>, install{' '}
+                <span className="font-mono text-foreground">fuse2</span> (Arch) or{' '}
+                <span className="font-mono text-foreground">libfuse2</span> (Ubuntu).
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+    </section>
+  )
 }
